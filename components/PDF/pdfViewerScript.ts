@@ -21,6 +21,8 @@ export interface ViewerScriptParams {
   computeRenderScaleSource: string;
   /** Source text of the page-curl geometry module (pageCurl.ts). */
   pageCurlSource: string;
+  /** Source text of mergeHighlightRects (highlightRects.ts). */
+  mergeHighlightRectsSource: string;
 }
 
 export function buildViewerScript({
@@ -31,6 +33,7 @@ export function buildViewerScript({
   highlightsLiteral,
   computeRenderScaleSource,
   pageCurlSource,
+  mergeHighlightRectsSource,
 }: ViewerScriptParams): string {
   return `(function () {
   function post(message) {
@@ -44,6 +47,7 @@ export function buildViewerScript({
   }
   var computeRenderScale = (${computeRenderScaleSource});
   var Curl = ${pageCurlSource};
+  var mergeHighlightRects = (${mergeHighlightRectsSource});
 
   try {
     var workerSource = ${workerSourceLiteral};
@@ -125,21 +129,37 @@ export function buildViewerScript({
     return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
+  // Splits "rgba(r, g, b, a)" into an opaque colour and its alpha, so a
+  // highlight can be drawn as opaque boxes inside one translucent group:
+  // where its boxes touch or overlap, the colour does not build up.
+  function splitColor(color) {
+    var m = /^rgba?\\(\\s*([\\d.]+)\\s*,\\s*([\\d.]+)\\s*,\\s*([\\d.]+)\\s*(?:,\\s*([\\d.]+)\\s*)?\\)$/.exec(String(color || ""));
+    if (!m) return { solid: color, alpha: 1 };
+    var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+    return { solid: "rgb(" + m[1] + ", " + m[2] + ", " + m[3] + ")", alpha: isFinite(a) ? a : 1 };
+  }
+
   function renderHighlights(pageNum, layer, cssWidth, cssHeight) {
     layer.innerHTML = "";
     highlights.forEach(function (h) {
       if (h.page !== pageNum) return;
-      (h.rects || []).forEach(function (r) {
+      var c = splitColor(h.color);
+      var g = document.createElement("div");
+      g.className = "hl-group";
+      g.style.setProperty("--hl-alpha", String(c.alpha));
+      g.setAttribute("data-hl", h.id);
+      mergeHighlightRects(h.rects || []).forEach(function (r) {
         var d = document.createElement("div");
         d.className = "hl-rect";
         d.style.left = (r.x * cssWidth) + "px";
         d.style.top = (r.y * cssHeight) + "px";
         d.style.width = (r.width * cssWidth) + "px";
         d.style.height = (r.height * cssHeight) + "px";
-        d.style.backgroundColor = h.color;
+        d.style.backgroundColor = c.solid;
         d.setAttribute("data-hl", h.id);
-        layer.appendChild(d);
+        g.appendChild(d);
       });
+      layer.appendChild(g);
     });
   }
 
@@ -1115,7 +1135,7 @@ export function buildViewerScript({
         height: r.height / h
       });
     }
-    return rects;
+    return mergeHighlightRects(rects);
   }
 
   var activeRange = null;
@@ -1172,7 +1192,8 @@ export function buildViewerScript({
     if (t.classList && t.classList.contains("hl-rect")) {
       var id = t.getAttribute("data-hl");
       highlights = highlights.filter(function (h) { return h.id !== id; });
-      if (t.parentNode) t.parentNode.removeChild(t);
+      var group = t.parentNode;
+      if (group && group.parentNode) group.parentNode.removeChild(group);
       post({ type: "removeHighlight", id: id });
     }
   });

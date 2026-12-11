@@ -72,7 +72,11 @@ body.curling .textLayer { -webkit-user-select: none; user-select: none; }
 #viewer.compact .page-container canvas { border-radius: 0; box-shadow: none; }
 
 .hl-layer { position: absolute; inset: 0; z-index: 2; }
-.hl-rect { position: absolute; border-radius: 2px; mix-blend-mode: multiply; }
+.hl-group {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: var(--hl-alpha, 1); mix-blend-mode: multiply;
+}
+.hl-rect { position: absolute; border-radius: 2px; pointer-events: auto; }
 
 .textLayer {
   position: absolute; top: 0; left: 0; overflow: hidden; z-index: 3;
@@ -178,7 +182,7 @@ body[data-theme="night"] #viewer {
 body[data-theme="night"] .page-container canvas {
   filter: invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9);
 }
-body[data-theme="night"] .hl-rect { mix-blend-mode: screen; opacity: 0.55; }
+body[data-theme="night"] .hl-group { mix-blend-mode: screen; opacity: calc(var(--hl-alpha, 1) * 0.55); }
 
 body[data-theme="candlelight"] #viewer {
   background: radial-gradient(110% 90% at 50% 40%, #3B2410 0%, #1A0F06 75%);
