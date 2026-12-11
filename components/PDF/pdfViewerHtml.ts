@@ -1,3 +1,4 @@
+import { MERGE_HIGHLIGHT_RECTS_SOURCE } from "./highlightRects";
 import { PAGE_CURL_SOURCE } from "./pageCurl";
 import { COMPUTE_RENDER_SCALE_SOURCE } from "./pdfRenderScale";
 import { VIEWER_CSS } from "./pdfViewerStyles";
@@ -99,6 +100,7 @@ export function buildPdfViewerHtml({
     highlightsLiteral,
     computeRenderScaleSource: COMPUTE_RENDER_SCALE_SOURCE,
     pageCurlSource: PAGE_CURL_SOURCE,
+    mergeHighlightRectsSource: MERGE_HIGHLIGHT_RECTS_SOURCE,
   });
 
   return `<!DOCTYPE html>
